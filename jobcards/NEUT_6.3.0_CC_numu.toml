@@ -42,7 +42,7 @@ direction_type = "z" # probe approaches target along [0.0, 0.0, 1.0]
 # direction_type = "fixed" # probe approaches target along vector specified by direction
 # direction [0.0, 0.0, 1.0] # same as "z"
 #
-# direction_type = "random" # probe approaches target isotopically
+# direction_type = "random" # probe approaches target isotropically
 
 # energy_spectrum_type options:
 #
@@ -58,7 +58,7 @@ energy_histogram = [ "sbnd_flux.root", "flux_sbnd_numu", "gev"]
 
 [neut.target]
 
-# example for H20, two free protons and an oxygen nuclei.
+# Ar40
 num_nucleons = 40
 num_bound_protons = 18
 num_free_protons = 0
@@ -66,31 +66,22 @@ num_free_protons = 0
 #or for some magic targets can set based on name:
 # target_name = "H2O" # or C, CH, Fe, Pb
 
-[neut.target.hadron_rescattering]
+[neut.target.hadron_FSI]
 
-nucleon_effective_mass = "on"
-FSI_pauli_blocking_scaling = 1
+cascade_model =  "default" # options are "none",""default", "incl-hybrid" (which runs incl when compatible, currently CCQE and CC2p2h only, and standard if not) and "incl"
+deexcitation = "o16_deexcitation" # options are "off","nucdeex","abla" "FB", and "o16_deexcitation". "abla", "FB" and "nucdeex" are compatible with INCL. "o16..." is only compatible with default cascade
+nucleon_absorption_and_pion_ejection = "on" # default cascade-only option
 
-# pion_model_low_energy = "salcedo"
-pion_model_low_energy = "tuned"
-
-# pion_model_high_energy = "salcedo"
-pion_model_high_energy = "proton_neutron_separated"
-
-# pion_kinematic_model = "isotropic_decay"
-pion_kinematic_model = "SAID"
-
-pion_coulomb_correction = "off"
+[neut.target.hadron_FSI.pion_cascade]
 
 pion_rescattering = "on"
-pion_rescattering_nuclear_model = "data_driven"
-# pion_rescattering_nuclear_model = "lfg"
+pion_rescattering_nuclear_model = "data_driven" # can also be "lfg" or "rfg"
 
-nucleon_rescattering = "on"
-nucleon_rescattering_nuclear_model = "lfg"
-# nucleon_rescattering_nuclear_model = "gfg"
+pion_model_low_energy = "tuned" # can also be "salcedo"
+pion_model_high_energy = "proton_neutron_separated" # can also be "salcedo"
+pion_kinematic_model = "SAID" # "can also be "isotropic_decay"
 
-[neut.target.hadron_rescattering.pion_cross_sections]
+pion_coulomb_correction = "off"
 
 qe = 1.069
 qe_high = 1.824
@@ -106,16 +97,43 @@ charge_exchange_fraction = 0.0
 
 mean_free_path = 1.0
 
-[neut.target.hadron_rescattering.nucleon_cross_sections]
+[neut.target.hadron_FSI.nucleon_cascade]
 
-mean_free_path = 1
+nucleon_rescattering = "on"
+nucleon_rescattering_nuclear_model = "lfg" # or "gfg"
+
+nucleon_effective_mass = "on"
+FSI_pauli_blocking_scaling = 1.0
+
+fsi_strength = 1
 elastic = 1
 single_pi_prod = 1
 double_pi_prod = 1
 
+
 [neut.target.nuclear_effects]
 
+lfg_nuclear_density_model = "3pF"
+# lfg_nuclear_density_model = "FB"
+# lfg_nuclear_density_model = "RMF"  # Use FB fit to the RMF density 
+
 fermi_motion = "on"
+spp_sis_dis_nucmod = "lfg"
+#spp_sis_dis_nucmod = "rfg"
+
+# turn on/off binding energy for SPP
+spp_binding_energy = "off"
+#spp_binding_energy = "on"  # only valid for DCC for now.
+
+# Switch SPP nuclear model to SF.
+# If this is "on", this take precedence over spp_sis_dis_nucmod, and apply the SF.
+# Pauli blocking wil be based on spp_sis_dis_nucmod (lfg or rfg)
+spp_sf = "off"
+#spp_sf = "on" # only valid for DCC for now.
+
+# binding energy values
+spp_lfg_binding_energy = 7.0 # MeV. Constant term other than Fermi energy
+spp_rfg_binding_energy = 34.0 # MeV
 
 pauli_blocking = "on"
 # N.B. this isn't really equivalent to turning off PB as the input HTs already have PB included
@@ -123,10 +141,6 @@ pauli_blocking_2p2h = "on"
 pauli_blocking_fsi = "on"
 # pauli_blocking_fsi = "off"
 # pauli_blocking_fsi = "hybrid" # Reduces PB probability for nucleons with KE < 150
-
-nucleon_absorption_and_pion_ejection = "on"
-deexcitation = "o16_deexcitation"
-#deexcitation = "nucdeex" # PRD 109, 036009
 
 # formation_length = "on"
 # formation_length = "off"
@@ -139,8 +153,8 @@ formation_zone_scat_parameter = 0.08
 flag_pi0_decay = "off"
 #flag_pi0_decay = "on" # describe pi0 decay into two gamma in the final state
 
-mode_choice_type = "normal" # choose according to nominal cross-section prediction
-# mode_choice_type = "rescaled" # read mode rescaling's from neut.interaction_model.mode_rescaling table
+#mode_choice_type = "normal" # choose according to nominal cross-section prediction
+mode_choice_type = "rescaled" # read mode rescaling's from neut.interaction_model.mode_rescaling table
 # mode_choice_type = "single" # set a single NEUT mode to simulate with "mode"
 
 # mode = "CC_QE_nu"
@@ -292,8 +306,9 @@ q3_dependent_eb = { enabled = "off", gradient = 0, intercept = 0 }
 model = "nieves" # use SF model by ueno-mori for NC (unrecommend)
 #model = "nieves_furmanski_abe" # use SF model by furmanski-abe for NC
 #model = "rome" # Benhar SF
-#model = "llewelyn-smith"
+# model = "llewelyn-smith"
 #model = "rmf"
+#model = "hfmf_1p1h" # HFMF 1p1h sampled by NuGenFlow
 
 erpa = "off" # incompatible with model = "nieves", use nieves.rpa = "on" instead
 
@@ -306,9 +321,38 @@ pseudo_scalar_scale = 1
 pionless_delta_decay = "off"
 pionless_delta_decay_fraction = 0.0
 
+# Below is for SF and RMF only
+# Defaults for spectral function SRC definition
+src_model_type = "box" # NEUT default. Uses max energy and momentum definitions below
+#src_model_type = "nuwro" # NuWro parabolic cut
+#src_model_type = "fermi" # Parabolic cut based on the Fermi surface
+
+# Defaults for NEUT box cut SRC definition (MeV, MeV/c)
+src_maximum_energy = 100
+src_maximum_momentum = 300
+
+# Kinematic threshold for SRC events. Sometimes called "Jailing cut". Can be applied to all src_model_types
+# Defined by E_kin = Enu - Elep - TN - TN_SRC > threshold
+#   Default value is 0.0 to match original NEUT definition.
+#   Use 14.00 to match with NuWro definition.
+#   Use -1.0 to use an automatic isospin-dependent threshold
+src_kinematic_threshold = 0.0
+
 [neut.interaction_model.QE.rmf]
 # Nuclear potential for the RDIWA model. By default ED-RMF is used.
 potential = "edrmf"
+
+rmf_tensor_memory_mode = "normal"
+# load the tensors into a shared memory segment rather than process-local memory
+# this is useful for running multiple NEUT instances on the same machine but may
+# require manual clean up of the shared memory segments if NEUT crashes.
+# rmf_tensor_memory_mode = "shared"
+# mmap the pre-inflated tensors straight off disk rather than loading them into
+# shared memory/RAM
+# rmf_tensor_memory_mode = "low"
+
+rmf_missing_energy_profile = "gaussian" # Original broad Gaussian implementation
+#rmf_missing_energy_profile = "2024" # Based on Ankowski et. al 2024 SF. Only for **carbon 12**
 
 # C12 Removal energy shift
 c12_Eb_shift = 0
@@ -331,13 +375,15 @@ o16_s1shell_shift = 0
 # O16 Removal energy shift
 o16_Eb_shift = 0
 
-# If an event has a missing energy above the src_Emiss_cut, then it
-# will be an SRC event and produce an extra nucleon.
-# This is in MeV
-src_Emiss_cut = 80
-
 # This is the scattered lepton angle in electron scattering
 theta_l = 36
+
+# RPWIA PB
+rmf_rpwia_pb = "rfg"
+#rmf_rpwia_pb = "lfg"
+
+[neut.interaction_model.QE.nugenflow]
+nugenflow_models_dir = ""
 
 [neut.interaction_model.QE.rome]
 
@@ -358,10 +404,6 @@ separation_energy_negative_behavior = "pin_to_0"
 # states dominates pp and nn states by factor 20, Affect both SF and ED-RMF model
 NN_pair_fraction = 0.05
 
-# Defaults for spectral function model for SRC definition (MeV, MeV/c)
-maximum_energy = 100
-maximum_momentum = 300
-
 # Default value is 0, there are tables for -0.08 so it will work as well
 strange_axial_coupling = 0.0
 #strange_axial_coupling = -0.08
@@ -372,6 +414,9 @@ sf_C12_table = "tot" # Previous SF. Nucl. Phys. A579, 493 (1994), Phys. Rev. D 7
 
 sf_neutron_energy_corr = "on"
 #sf_neutron_energy_corr = "off"
+
+sf_pauli_blocking = "rfg"
+# sf_pauli_blocking = "lfg"
 
 [neut.interaction_model.QE.nieves]
 
@@ -421,7 +466,7 @@ form = "dipole"
 # Axial mass for dipole form factor
 [neut.interaction_model.QE.axial_form_factors.dipole]
 axial_mass = 1.05
-#nc_axial_mass = 1.05
+nc_axial_mass = 1.21
 
 [neut.interaction_model.QE.axial_form_factors.n_component]
 
@@ -574,6 +619,23 @@ bkg_axial_mass = 1.03
 vector_mass = 0.84
 ca5 = 1.02
 
+[neut.interaction_model.ResPP.dcc]
+# model options:
+# isotroic: isotropic distribution given by structure function.
+# comb_amp_anisotropic: W and Q2 are given by structure function, throw adler angles with amplitudes (RECOMMENDED)
+# amp_isotropic: uses amplitudes, but assumes isotropic distribution.
+# amp_anisotripic: fully uses amplitudes including pion angular distribution.
+#pion_angle="isotropic"
+pion_angle="comb_amp_anisotropic"
+#pion_angle="amp_isotropic"
+#pion_angle="amp_anisotropic"
+
+# spline options (only takes place in amplitude code):
+# original: Original spline code provided by author. Slow but less RAM.
+# new: New spline code based on TSpline3. Fast but more RAM (~2.6 GB). Recommended.
+spline_method = "new"
+#spline_method = "original"
+
 # Coherent model
 [neut.interaction_model.COH]
 
@@ -615,8 +677,6 @@ force_ax_vec_equal = "off"
 seaqbar_factor = 1
 rlong_variation = 0
 
-[neut.interaction_model.CASCADE]
-model =  "default" # options are "none",""default", "incl_placeholder"
 
 [neut.interaction_model.tauola]
 decay_mode = "all"
